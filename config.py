@@ -26,6 +26,8 @@ SQLALCHEMY_TRACK_MODIFICATIONS = False
 # Flask Settings
 SECRET_KEY = os.getenv('SECRET_KEY', 'dev-secret-key-change-in-production')
 DEBUG = os.getenv('DEBUG', 'False').lower() == 'true'
+ADMIN_PASSWORD = os.getenv('ADMIN_PASSWORD', 'change-this-password')
+ADMIN_PASSWORD_HASH = os.getenv('ADMIN_PASSWORD_HASH', '')
 
 # Scanner Settings
 SCAN_INTERVAL_SECONDS = 5  # How often to poll for new data

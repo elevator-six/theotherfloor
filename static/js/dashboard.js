@@ -23,6 +23,7 @@ document.addEventListener('DOMContentLoaded', function() {
     loadFilterOptions();
     loadScannerStatus();
     loadAlerts();
+    initPageAnimations();
 
     // Auto-refresh every 10 seconds
     startAutoRefresh(10000);
@@ -77,6 +78,16 @@ function initializeEventListeners() {
         loadStats();
         loadScannerStatus();
     });
+
+    const filtersPanel = document.getElementById('filters-panel');
+    const mobileFiltersBtn = document.getElementById('mobile-filters-toggle');
+    if (filtersPanel && mobileFiltersBtn) {
+        mobileFiltersBtn.addEventListener('click', () => {
+            filtersPanel.classList.toggle('open');
+            const expanded = filtersPanel.classList.contains('open');
+            mobileFiltersBtn.setAttribute('aria-expanded', expanded);
+        });
+    }
 
     // Modal
     document.querySelector('.close').addEventListener('click', closeModal);
@@ -289,6 +300,10 @@ async function loadFilterOptions() {
 
 function populateBookmakerCheckboxes(bookmakers = []) {
     const container = document.getElementById('bookmaker-checkboxes');
+    const dropdown = document.getElementById('bookmaker-dropdown');
+    const dropdownBtn = document.getElementById('bookmaker-dropdown-btn');
+    const dropdownMenu = document.getElementById('bookmaker-dropdown-menu');
+    const dropdownLabel = document.getElementById('bookmaker-dropdown-label');
 
     // Clear existing (except "All")
     const allCheckbox = document.getElementById('bookmaker-all');
@@ -322,6 +337,20 @@ function populateBookmakerCheckboxes(bookmakers = []) {
 
     // Initialize "All" checkbox state
     updateAllCheckboxState();
+
+    if (dropdown && dropdownBtn && dropdownMenu) {
+        dropdownBtn.addEventListener('click', () => {
+            dropdown.classList.toggle('open');
+        });
+
+        document.addEventListener('click', (event) => {
+            if (!dropdown.contains(event.target)) {
+                dropdown.classList.remove('open');
+            }
+        });
+    }
+
+    updateBookmakerDropdownLabel();
 }
 
 function handleAllCheckboxChange() {
@@ -338,6 +367,7 @@ function handleAllCheckboxChange() {
 function handleBookmakerCheckboxChange() {
     updateAllCheckboxState();
     saveBookmakerPreferences();
+    updateBookmakerDropdownLabel();
 }
 
 function updateAllCheckboxState() {
@@ -348,6 +378,24 @@ function updateAllCheckboxState() {
 
     // "All" is checked when all bookmakers are checked
     allCheckbox.checked = allChecked;
+    updateBookmakerDropdownLabel();
+}
+
+function updateBookmakerDropdownLabel() {
+    const dropdownLabel = document.getElementById('bookmaker-dropdown-label');
+    if (!dropdownLabel) return;
+
+    const allCheckbox = document.getElementById('bookmaker-all');
+    const checkboxes = Array.from(document.querySelectorAll('#bookmaker-checkboxes input[type="checkbox"]:not(#bookmaker-all)'));
+    const checked = checkboxes.filter(cb => cb.checked).map(cb => bookmakerNameMap[cb.value] || cb.value);
+
+    if (allCheckbox.checked || checked.length === checkboxes.length || checked.length === 0) {
+        dropdownLabel.textContent = 'All Bookmakers';
+    } else if (checked.length === 1) {
+        dropdownLabel.textContent = checked[0];
+    } else {
+        dropdownLabel.textContent = `${checked.length} selected`;
+    }
 }
 
 function formatBookmakerName(bookmaker) {
@@ -447,6 +495,7 @@ function displayAlerts(alerts) {
 
 function createAlertRow(alert) {
     const row = document.createElement('tr');
+    row.classList.add('fade-row');
 
     const hasDelta = typeof alert.delta === 'number';
     const deltaValue = hasDelta ? alert.delta.toFixed(1) : 'N/A';
@@ -455,16 +504,16 @@ function createAlertRow(alert) {
     const sideClass = alert.side === 'over' ? 'over' : 'under';
 
     row.innerHTML = `
-        <td><strong>${alert.player}</strong></td>
-        <td>${formatBookmakerName(alert.bookmaker)}</td>
-        <td>${alert.stat}</td>
-        <td><span class="badge ${sideClass}">${alert.side.toUpperCase()}</span></td>
-        <td>${alert.line}</td>
-        <td>${alert.odds}</td>
-        <td>${alert.projection !== null ? alert.projection.toFixed(1) : 'N/A'}</td>
-        <td class="${deltaClass}">${hasDelta ? (alert.delta > 0 ? '+' : '') + deltaValue : 'N/A'}</td>
-        <td class="ev-positive">+${alert.ev_percentage.toFixed(1)}%</td>
-        <td><button class="view-btn" onclick="viewAlertDetail(${alert.id})">View</button></td>
+        <td data-label="Player"><strong>${alert.player}</strong></td>
+        <td data-label="Book">${formatBookmakerName(alert.bookmaker)}</td>
+        <td data-label="Prop">${alert.stat}</td>
+        <td data-label="Side"><span class="badge ${sideClass}">${alert.side.toUpperCase()}</span></td>
+        <td data-label="Line">${alert.line ?? 'N/A'}</td>
+        <td data-label="Odds">${alert.odds ?? 'N/A'}</td>
+        <td data-label="Projection">${alert.projection !== null ? alert.projection.toFixed(1) : 'N/A'}</td>
+        <td data-label="Delta" class="${deltaClass}">${hasDelta ? (alert.delta > 0 ? '+' : '') + deltaValue : 'N/A'}</td>
+        <td data-label="EV%" class="ev-positive">+${alert.ev_percentage.toFixed(1)}%</td>
+        <td data-label="Action"><button class="view-btn" onclick="viewAlertDetail(${alert.id})">View</button></td>
     `;
 
     return row;
@@ -845,6 +894,18 @@ function createChartToggles(toggles) {
                 toggle.classList.toggle('active', this.checked);
             }
         });
+    });
+}
+
+function initPageAnimations() {
+    const sections = document.querySelectorAll('section');
+    sections.forEach((section, idx) => {
+        section.style.animationDelay = `${idx * 80}ms`;
+    });
+
+    const statBoxes = document.querySelectorAll('.stat-box');
+    statBoxes.forEach((box, idx) => {
+        box.style.animationDelay = `${idx * 120}ms`;
     });
 }
 

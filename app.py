@@ -3,7 +3,7 @@ Flask Web Application for BTB Scanner
 Main entry point
 """
 
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for
 from flask_cors import CORS
 from models import db, Alert, ProjectionData, ScannerStatus
 from data_loader import ingest_csv_to_database, ProjectionsLoader
@@ -17,7 +17,9 @@ import config
 import logging
 from logging.handlers import RotatingFileHandler
 import os
+import hmac
 from datetime import datetime, timedelta
+from werkzeug.security import check_password_hash
 
 
 def create_app():
@@ -29,6 +31,11 @@ def create_app():
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = config.SQLALCHEMY_TRACK_MODIFICATIONS
     app.config['SECRET_KEY'] = config.SECRET_KEY
     app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max file size
+    app.config['ADMIN_PASSWORD'] = config.ADMIN_PASSWORD
+    app.config['ADMIN_PASSWORD_HASH'] = config.ADMIN_PASSWORD_HASH
+    app.config['SESSION_COOKIE_HTTPONLY'] = True
+    app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+    app.permanent_session_lifetime = timedelta(days=7)
 
     # Initialize extensions
     db.init_app(app)
@@ -58,14 +65,62 @@ app = create_app()
 
 # Initialize scanner service
 scanner_service = ScannerService(app)
+PUBLIC_ENDPOINTS = {'login', 'logout'}
 
 
 # ==================== ROUTES ====================
+
+@app.before_request
+def require_login():
+    """Protect the dashboard and APIs behind a simple password gate."""
+    endpoint = request.endpoint or ''
+
+    if endpoint.startswith('static') or endpoint in PUBLIC_ENDPOINTS:
+        return
+
+    if not session.get('authenticated'):
+        if request.path.startswith('/api/'):
+            return jsonify({'success': False, 'message': 'Unauthorized'}), 401
+        next_url = request.path if request.method == 'GET' else url_for('index')
+        return redirect(url_for('login', next=next_url))
 
 @app.route('/')
 def index():
     """Main dashboard page"""
     return render_template('dashboard.html')
+
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    """Minimal password-only login."""
+    error = None
+    next_url = request.args.get('next') or url_for('index')
+
+    if request.method == 'POST':
+        submitted = request.form.get('password', '')
+        expected = app.config.get('ADMIN_PASSWORD', '')
+
+        password_ok = verify_password(
+            submitted,
+            app.config.get('ADMIN_PASSWORD_HASH'),
+            app.config.get('ADMIN_PASSWORD')
+        )
+
+        if password_ok:
+            session['authenticated'] = True
+            session.permanent = True
+            return redirect(next_url)
+        else:
+            error = 'Invalid password. Please try again.'
+
+    return render_template('login.html', error=error, next_url=next_url)
+
+
+@app.route('/logout', methods=['POST'])
+def logout():
+    """Clear session and redirect to login."""
+    session.clear()
+    return redirect(url_for('login'))
 
 
 @app.route('/api/upload-csv', methods=['POST'])
@@ -426,6 +481,21 @@ def _stat_candidate_keys(stat_key):
         candidates.append(mapped)
 
     return [c for c in candidates if c]
+
+
+def verify_password(submitted_password, stored_hash, fallback_plain=None):
+    """Check submitted password against hashed or plain fallback."""
+    if stored_hash:
+        try:
+            if check_password_hash(stored_hash, submitted_password):
+                return True
+        except ValueError:
+            pass
+
+    if fallback_plain:
+        return hmac.compare_digest(submitted_password, fallback_plain)
+
+    return False
 
 
 # Error handlers

@@ -8,10 +8,24 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 </head>
 <body>
+    <nav class="top-nav">
+        <div class="brand-mark">
+            <span class="logo-dot"></span>
+            <span>BTB Scanner</span>
+        </div>
+        <div class="nav-actions">
+            <button class="btn btn-ghost mobile-filters-toggle" id="mobile-filters-toggle">Filters</button>
+            <form action="{{ url_for('logout') }}" method="post">
+                <button type="submit" class="btn btn-ghost danger">Logout</button>
+            </form>
+        </div>
+    </nav>
     <div class="container">
         <!-- Header -->
         <header class="header">
+            <p class="eyebrow">live edge feed</p>
             <h1>BTB Scanner Dashboard</h1>
+            <p class="subtitle">Track projections, monitor scanners, and react to EV opportunities in real time.</p>
             <div class="header-stats">
                 <div class="stat-box">
                     <span class="stat-label">Active Alerts</span>
@@ -56,7 +70,7 @@
         </section>
 
         <!-- Filters -->
-        <section class="filters-section">
+        <section class="filters-section collapsible open" id="filters-panel">
             <h2>Filter Alerts</h2>
             <div class="filters-container">
                 <div class="filter-group">
@@ -71,12 +85,19 @@
                 </div>
 
                 <div class="filter-group filter-group-bookmakers">
-                    <label>Bookmakers:</label>
-                    <div class="bookmaker-checkboxes" id="bookmaker-checkboxes">
-                        <label class="checkbox-label">
-                            <input type="checkbox" value="all" id="bookmaker-all" checked>
-                            <span>All</span>
-                        </label>
+                    <label for="bookmaker-dropdown">Bookmakers:</label>
+                    <div class="dropdown" id="bookmaker-dropdown">
+                        <button type="button" class="dropdown-toggle" id="bookmaker-dropdown-btn">
+                            <span id="bookmaker-dropdown-label">All Bookmakers</span>
+                            <span class="caret"></span>
+                        </button>
+                        <div class="dropdown-menu" id="bookmaker-dropdown-menu">
+                            <label class="checkbox-label">
+                                <input type="checkbox" value="all" id="bookmaker-all" checked>
+                                <span>All</span>
+                            </label>
+                            <div class="dropdown-grid" id="bookmaker-checkboxes"></div>
+                        </div>
                     </div>
                 </div>
 

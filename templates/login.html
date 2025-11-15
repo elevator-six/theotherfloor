@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BTB Scanner Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+<body class="auth-page">
+    <div class="auth-wrapper">
+        <div class="auth-card">
+            <div class="auth-logo">
+                <span class="logo-pulse"></span>
+                <div>
+                    <p class="eyebrow">Secure Access</p>
+                    <h1>BTB Scanner</h1>
+                </div>
+            </div>
+            <p class="auth-subtitle">Enter the access password to continue.</p>
+            {% if error %}
+                <div class="status-message error" style="display:block;">{{ error }}</div>
+            {% endif %}
+            <form method="POST" class="auth-form">
+                <label for="password">Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Enter password"
+                    required
+                    autocomplete="current-password">
+                <input type="hidden" name="next" value="{{ next_url }}">
+                <button type="submit" class="btn btn-primary full-width">Unlock Dashboard</button>
+            </form>
+            <p class="auth-footnote">Access is encrypted and session locked for 7 days.</p>
+        </div>
+    </div>
+</body>
+</html>

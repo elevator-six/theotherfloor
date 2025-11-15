@@ -41,13 +41,14 @@ class ScannerService:
     def initialize_components(self):
         """Initialize all scanner components"""
         with self.app.app_context():
-            print("[SCANNER SERVICE] Initializing components...")
+            if self.app.debug:
+                print("[SCANNER SERVICE] Initializing components...")
 
             # Initialize data loader
             self.projections_loader = ProjectionsLoader()
             df = self.projections_loader.load_projections()
 
-            if df is None:
+            if df is None and self.app.debug:
                 print("[SCANNER SERVICE WARNING] No projections loaded. Waiting for CSV upload...")
 
             # Initialize API clients
@@ -64,7 +65,8 @@ class ScannerService:
             self._init_scanner_status('fat_finger_scanner')
             self._init_scanner_status('injury_scanner')
 
-            print("[SCANNER SERVICE] Initialization complete!")
+            if self.app.debug:
+                print("[SCANNER SERVICE] Initialization complete!")
 
     def _init_scanner_status(self, scanner_name):
         """Initialize or get scanner status record"""
@@ -95,7 +97,8 @@ class ScannerService:
         with self.app.app_context():
             while self.running:
                 try:
-                    print("[EV SCANNER] Scanning for EV opportunities...")
+                    if self.app.debug:
+                        print("[EV SCANNER] Scanning for EV opportunities...")
 
                     # Reload projections if modified
                     self.projections_loader.reload_if_modified()
@@ -122,7 +125,8 @@ class ScannerService:
         with self.app.app_context():
             while self.running:
                 try:
-                    print("[FAT FINGER SCANNER] Scanning for anomalies...")
+                    if self.app.debug:
+                        print("[FAT FINGER SCANNER] Scanning for anomalies...")
 
                     # Run scanner
                     self.fat_finger_scanner.scan_for_anomalies()
@@ -148,7 +152,8 @@ class ScannerService:
         with self.app.app_context():
             while self.running:
                 try:
-                    print("[INJURY SCANNER] Checking for injury updates...")
+                    if self.app.debug:
+                        print("[INJURY SCANNER] Checking for injury updates...")
 
                     # Run scanner
                     self.injury_scanner.scan_for_injury_changes()
@@ -230,7 +235,8 @@ class ScannerService:
 
             # Log what bookmakers were stored
             bookmakers_stored = set(bet.get('bookmaker') for bet in ev_bets if bet.get('bookmaker'))
-            print(f"[SCANNER SERVICE] Stored {len(ev_bets)} EV alerts from bookmakers: {sorted(bookmakers_stored)}")
+            if self.app.debug:
+                print(f"[SCANNER SERVICE] Stored {len(ev_bets)} EV alerts from bookmakers: {sorted(bookmakers_stored)}")
 
         except Exception as e:
             print(f"[SCANNER SERVICE] Error storing alerts: {e}")
