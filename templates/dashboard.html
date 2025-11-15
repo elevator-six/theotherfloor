@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BTB Scanner Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>BTB Scanner Dashboard</h1>
+            <div class="header-stats">
+                <div class="stat-box">
+                    <span class="stat-label">Active Alerts</span>
+                    <span class="stat-value" id="total-alerts">0</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label">EV Alerts</span>
+                    <span class="stat-value" id="ev-alerts">0</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-label">Projections</span>
+                    <span class="stat-value" id="total-projections">0</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- CSV Upload Section -->
+        <section class="upload-section">
+            <h2>Upload RotoGrinders Projections</h2>
+            <div class="upload-container">
+                <textarea
+                    id="csv-input"
+                    placeholder="Paste CSV data here..."
+                    rows="8"
+                ></textarea>
+                <button id="upload-btn" class="btn btn-primary">Upload CSV</button>
+                <div id="upload-status" class="status-message"></div>
+                <div class="upload-info">
+                    <p><strong>Last Upload:</strong> <span id="last-upload">Never</span></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Scanner Controls -->
+        <section class="scanner-controls">
+            <h2>Scanner Status</h2>
+            <div class="controls-container">
+                <button id="start-scanners-btn" class="btn btn-success">Start Scanners</button>
+                <button id="stop-scanners-btn" class="btn btn-danger">Stop Scanners</button>
+                <div id="scanner-status" class="scanner-status-grid"></div>
+            </div>
+        </section>
+
+        <!-- Filters -->
+        <section class="filters-section">
+            <h2>Filter Alerts</h2>
+            <div class="filters-container">
+                <div class="filter-group">
+                    <label for="alert-type-filter">Alert Type:</label>
+                    <select id="alert-type-filter">
+                        <option value="all">All</option>
+                        <option value="ev" selected>EV Opportunities</option>
+                        <option value="delta">High Delta</option>
+                        <option value="fat_finger">Fat Fingers</option>
+                        <option value="injury">Injury Alerts</option>
+                    </select>
+                </div>
+
+                <div class="filter-group filter-group-bookmakers">
+                    <label>Bookmakers:</label>
+                    <div class="bookmaker-checkboxes" id="bookmaker-checkboxes">
+                        <label class="checkbox-label">
+                            <input type="checkbox" value="all" id="bookmaker-all" checked>
+                            <span>All</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label for="stat-filter">Stat:</label>
+                    <select id="stat-filter">
+                        <option value="all">All</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="sort-filter">Sort By:</label>
+                    <select id="sort-filter">
+                        <option value="ev">EV %</option>
+                        <option value="delta">Delta</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="player-search">Player:</label>
+                    <input type="text" id="player-search" placeholder="Search player...">
+                </div>
+
+                <button id="apply-filters-btn" class="btn btn-primary">Apply Filters</button>
+                <button id="refresh-btn" class="btn btn-secondary">Refresh</button>
+            </div>
+        </section>
+
+        <!-- Alerts Table -->
+        <section class="alerts-section">
+            <h2>Alerts</h2>
+            <div class="table-container">
+                <table class="alerts-table">
+                    <thead>
+                        <tr>
+                            <th>Player</th>
+                            <th>Book</th>
+                            <th>Prop</th>
+                            <th>Side</th>
+                            <th>Line</th>
+                            <th>Odds</th>
+                            <th>Projection</th>
+                            <th>Delta</th>
+                            <th>EV%</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="alerts-tbody">
+                        <tr>
+                            <td colspan="10" class="no-data">No alerts found. Upload CSV and start scanners.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <!-- Alert Detail Modal -->
+    <div id="alert-modal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <div id="modal-body">
+                <h2 id="modal-title">Alert Details</h2>
+                <div id="modal-loading">Loading...</div>
+                <div id="modal-data" style="display: none;">
+                    <!-- Alert Info -->
+                    <section class="modal-section">
+                        <h3>Prop Information</h3>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <span class="label">Player:</span>
+                                <span class="value" id="modal-player"></span>
+                            </div>
+                            <div class="info-item">
+                                <span class="label">Team:</span>
+                                <span class="value" id="modal-team"></span>
+                            </div>
+                            <div class="info-item">
+                                <span class="label">Opponent:</span>
+                                <span class="value" id="modal-opponent"></span>
+                            </div>
+                            <div class="info-item">
+                                <span class="label">Stat:</span>
+                                <span class="value" id="modal-stat"></span>
+                            </div>
+                            <div class="info-item">
+                                <span class="label">Side:</span>
+                                <span class="value" id="modal-side"></span>
+                            </div>
+                            <div class="info-item">
+                                <span class="label">Line:</span>
+                                <span class="value" id="modal-line"></span>
+                            </div>
+                            <div class="info-item">
+                                <span class="label">Bookmaker:</span>
+                                <span class="value" id="modal-bookmaker"></span>
+                            </div>
+                            <div class="info-item">
+                                <span class="label">Odds:</span>
+                                <span class="value" id="modal-odds"></span>
+                            </div>
+                            <div class="info-item">
+                                <span class="label">Projection:</span>
+                                <span class="value" id="modal-projection"></span>
+                            </div>
+                            <div class="info-item">
+                                <span class="label">Delta:</span>
+                                <span class="value" id="modal-delta"></span>
+                            </div>
+                            <div class="info-item">
+                                <span class="label">EV%:</span>
+                                <span class="value" id="modal-ev"></span>
+                            </div>
+                            <div class="info-item">
+                                <span class="label">Projected Minutes:</span>
+                                <span class="value" id="modal-minutes"></span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Injury Status -->
+                    <section class="modal-section">
+                        <h3>Injury Status</h3>
+                        <div class="injury-box">
+                            <p><strong>Status:</strong> <span id="modal-injury-status"></span></p>
+                            <p><strong>Details:</strong> <span id="modal-injury-details"></span></p>
+                        </div>
+                    </section>
+
+                    <!-- Performance Chart -->
+                    <section class="modal-section">
+                        <h3>Performance Chart - Last 8 Games</h3>
+                        <div class="chart-controls">
+                            <label>Show Lines:</label>
+                            <div id="chart-toggles" class="chart-toggles"></div>
+                        </div>
+                        <div class="chart-container-wrapper">
+                            <canvas id="performance-chart"></canvas>
+                        </div>
+                    </section>
+
+                    <!-- Recent Performance -->
+                    <section class="modal-section">
+                        <h3>Recent Games</h3>
+                        <div id="modal-recent-stats"></div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
